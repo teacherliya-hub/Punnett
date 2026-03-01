@@ -22,8 +22,8 @@
             font-family: system-ui, -apple-system, sans-serif;
             user-select: none;
             overflow-x: hidden;
-            overscroll-behavior-y: contain; /* 防止 Chrome 捲動鎖死 */
-            touch-action: pan-y; /* 允許垂直頁面捲動 */
+            overscroll-behavior-y: contain;
+            touch-action: pan-y;
         }
 
         /* 棋盤佈局 */
@@ -32,7 +32,7 @@
             grid-template-columns: var(--grid-header) var(--grid-cell) var(--grid-cell);
             grid-template-rows: var(--grid-header) var(--grid-cell) var(--grid-cell);
             gap: 14px;
-            touch-action: none; /* 棋盤內操作不觸發頁面捲動 */
+            touch-action: none;
         }
 
         .slot {
@@ -57,7 +57,8 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
+            justify-content: flex-start; /* 頂部對齊以留空間給按鈕 */
+            padding-top: 12px;
             position: relative;
             transition: all 0.2s;
         }
@@ -65,7 +66,7 @@
         .cell-gamete-container {
             display: flex;
             gap: 6px;
-            margin-bottom: 6px;
+            margin-bottom: 8px;
         }
 
         .allele {
@@ -98,17 +99,19 @@
             margin: 0 !important;
         }
 
-        .pheno-btn {
-            font-size: 0.9rem;
+        /* 表現型選項按鈕 */
+        .option-btn {
+            font-size: 0.85rem;
             font-weight: 900;
-            padding: 4px 12px;
-            border-radius: 999px;
-            background-color: #f1f5f9;
-            color: #475569;
-            border: 2px solid #e2e8f0;
+            padding: 4px 10px;
+            border-radius: 8px;
             transition: all 0.2s;
+            width: 50px;
+            text-align: center;
         }
-        .pheno-btn:active { background-color: #e2e8f0; }
+        .btn-dom { background-color: #1e293b; color: white; }
+        .btn-rec { background-color: #e2e8f0; color: #475569; }
+        .option-btn:active { transform: scale(0.9); }
 
         .stat-card {
             background: white;
@@ -137,7 +140,6 @@
         }
         .feedback-shake { animation: shake 0.4s ease-in-out; }
 
-        /* 白板專用大比例標籤 */
         .ratio-tag {
             font-size: 0.9rem;
             font-weight: 900;
@@ -162,111 +164,109 @@
         <button onclick="setCross('aa', 'aa', this)" class="cross-btn px-4 py-2 bg-white rounded-xl shadow-md font-black text-slate-700 text-lg border-2 border-transparent">aa × aa</button>
     </nav>
 
-    <main class="w-full max-w-6xl flex flex-col items-center">
+    <main class="w-full max-w-6xl flex flex-col lg:flex-row items-center lg:items-start justify-center gap-10 lg:gap-16 px-4">
         
-        <!-- 配子池：獨立置中 -->
-        <div class="flex gap-16 mb-8 justify-center">
-            <div class="text-center">
-                <p class="text-blue-600 font-black text-base mb-2">♂ 父方基因</p>
-                <div id="father-pool" class="flex gap-4 p-4 bg-blue-50 rounded-2xl border-2 border-blue-100 min-w-[150px] justify-center relative h-[85px]"></div>
+        <!-- 左側：實驗區 (包含基因池與棋盤) -->
+        <div class="flex flex-col items-center">
+            <!-- 親代基因池：水平並排於棋盤上方 -->
+            <div class="flex gap-16 mb-6 justify-center">
+                <div class="text-center">
+                    <p class="text-blue-600 font-black text-base mb-2">♂ 父方基因</p>
+                    <div id="father-pool" class="flex gap-4 p-4 bg-blue-50 rounded-2xl border-2 border-blue-100 min-w-[150px] justify-center relative h-[85px]"></div>
+                </div>
+                <div class="text-center">
+                    <p class="text-pink-600 font-black text-base mb-2">♀ 母方基因</p>
+                    <div id="mother-pool" class="flex gap-4 p-4 bg-pink-50 rounded-2xl border-2 border-pink-100 min-w-[150px] justify-center relative h-[85px]"></div>
+                </div>
             </div>
-            <div class="text-center">
-                <p class="text-pink-600 font-black text-base mb-2">♀ 母方基因</p>
-                <div id="mother-pool" class="flex gap-4 p-4 bg-pink-50 rounded-2xl border-2 border-pink-100 min-w-[150px] justify-center relative h-[85px]"></div>
+
+            <!-- 棋盤本體 -->
+            <div class="punnett-grid" id="punnett-area">
+                <div class="flex items-center justify-center font-black text-slate-300 text-base italic">F1</div>
+                <div id="slot-top-0" class="slot father-source" data-type="header" data-side="father" data-idx="0"></div>
+                <div id="slot-top-1" class="slot father-source" data-type="header" data-side="father" data-idx="1"></div>
+                
+                <div id="slot-left-0" class="slot mother-source" data-type="header" data-side="mother" data-idx="0"></div>
+                <div class="cell" id="cell-0-0" data-r="0" data-c="0"></div>
+                <div class="cell" id="cell-0-1" data-r="0" data-c="1"></div>
+
+                <div id="slot-left-1" class="slot mother-source" data-type="header" data-side="mother" data-idx="1"></div>
+                <div class="cell" id="cell-1-0" data-r="1" data-c="0"></div>
+                <div class="cell" id="cell-1-1" data-r="1" data-c="1"></div>
             </div>
+            
+            <p id="hint-text" class="mt-8 text-slate-700 font-black bg-white px-8 py-3 rounded-full shadow-md text-lg border-2 border-slate-100">
+                請分配親代基因到棋盤邊緣
+            </p>
         </div>
 
-        <!-- 棋盤與統計並排：對齊頂部 -->
-        <div class="flex flex-col lg:flex-row items-center lg:items-start justify-center gap-10 lg:gap-16 w-full px-4">
-            
-            <div class="flex flex-col items-center">
-                <div class="punnett-grid" id="punnett-area">
-                    <div class="flex items-center justify-center font-black text-slate-300 text-base italic">F1</div>
-                    <div id="slot-top-0" class="slot father-source" data-type="header" data-side="father" data-idx="0"></div>
-                    <div id="slot-top-1" class="slot father-source" data-type="header" data-side="father" data-idx="1"></div>
-                    
-                    <div id="slot-left-0" class="slot mother-source" data-type="header" data-side="mother" data-idx="0"></div>
-                    <div class="cell" id="cell-0-0" data-r="0" data-c="0"></div>
-                    <div class="cell" id="cell-0-1" data-r="0" data-c="1"></div>
-
-                    <div id="slot-left-1" class="slot mother-source" data-type="header" data-side="mother" data-idx="1"></div>
-                    <div class="cell" id="cell-1-0" data-r="1" data-c="0"></div>
-                    <div class="cell" id="cell-1-1" data-r="1" data-c="1"></div>
+        <!-- 右側：統計面板 -->
+        <div id="stats-panel" class="w-full max-w-[360px] opacity-0 scale-95 pointer-events-none transition-all duration-500">
+            <div class="stat-card p-6 shadow-2xl border-4 border-blue-50/50">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-2xl font-black text-slate-800">統計報表</h3>
+                    <span id="stat-badge" class="bg-blue-100 text-blue-600 px-3 py-1 rounded-lg font-black text-xs uppercase tracking-wider">數據驗證</span>
                 </div>
                 
-                <p id="hint-text" class="mt-8 text-slate-700 font-black bg-white px-8 py-3 rounded-full shadow-md text-lg border-2 border-slate-100">
-                    請分配親代基因到棋盤邊緣
-                </p>
-            </div>
-
-            <!-- 統計面板 -->
-            <div id="stats-panel" class="w-full max-w-[360px] opacity-0 scale-95 pointer-events-none transition-all duration-500">
-                <div class="stat-card p-6 shadow-2xl border-4 border-blue-50/50">
-                    <div class="flex items-center justify-between mb-6">
-                        <h3 class="text-2xl font-black text-slate-800">統計報表</h3>
-                        <span id="stat-badge" class="bg-blue-100 text-blue-600 px-3 py-1 rounded-lg font-black text-xs uppercase tracking-wider">驗證數據</span>
-                    </div>
-                    
-                    <div class="space-y-6">
-                        <!-- 數據輸入 -->
-                        <section id="input-section-gt">
-                            <p class="text-xs font-black text-slate-400 uppercase tracking-widest mb-3">1. 填入基因型個數：</p>
-                            <div class="flex items-center justify-between bg-slate-50 p-4 rounded-2xl border-2 border-slate-100">
-                                <div class="flex flex-col items-center">
-                                    <span class="font-mono font-black text-xl mb-1">AA</span>
-                                    <input type="number" id="input-AA" class="stat-input" placeholder="0">
-                                </div>
-                                <span class="font-black text-slate-300 text-2xl">:</span>
-                                <div class="flex flex-col items-center">
-                                    <span class="font-mono font-black text-xl mb-1">Aa</span>
-                                    <input type="number" id="input-Aa" class="stat-input" placeholder="0">
-                                </div>
-                                <span class="font-black text-slate-300 text-2xl">:</span>
-                                <div class="flex flex-col items-center">
-                                    <span class="font-mono font-black text-xl mb-1">aa</span>
-                                    <input type="number" id="input-aa" class="stat-input" placeholder="0">
-                                </div>
+                <div class="space-y-6">
+                    <!-- 數據輸入 -->
+                    <section id="input-section-gt">
+                        <p class="text-xs font-black text-slate-400 uppercase tracking-widest mb-3">1. 填入基因型個數：</p>
+                        <div class="flex items-center justify-between bg-slate-50 p-4 rounded-2xl border-2 border-slate-100">
+                            <div class="flex flex-col items-center">
+                                <span class="font-mono font-black text-xl mb-1">AA</span>
+                                <input type="number" id="input-AA" class="stat-input" placeholder="0">
                             </div>
-                        </section>
-
-                        <section id="input-section-ph">
-                            <p class="text-xs font-black text-slate-400 uppercase tracking-widest mb-3">2. 填入表現型個數：</p>
-                            <div class="flex items-center justify-between bg-pink-50/30 p-4 rounded-2xl border-2 border-pink-100/40">
-                                <div class="flex flex-col items-center w-full">
-                                    <span class="font-black text-sm mb-1 text-slate-600">顯性</span>
-                                    <input type="number" id="input-dom" class="stat-input w-full" placeholder="0">
-                                </div>
-                                <span class="mx-3 font-black text-slate-300 text-2xl">:</span>
-                                <div class="flex flex-col items-center w-full">
-                                    <span class="font-black text-sm mb-1 text-slate-600">隱性</span>
-                                    <input type="number" id="input-rec" class="stat-input w-full" placeholder="0">
-                                </div>
+                            <span class="font-black text-slate-300 text-2xl">:</span>
+                            <div class="flex flex-col items-center">
+                                <span class="font-mono font-black text-xl mb-1">Aa</span>
+                                <input type="number" id="input-Aa" class="stat-input" placeholder="0">
                             </div>
-                        </section>
-
-                        <button id="btn-check-stats" onclick="verifyInputs()" class="w-full py-4 bg-blue-600 text-white rounded-2xl font-black text-xl hover:bg-blue-700 transition shadow-lg">
-                            確認實驗數據
-                        </button>
-
-                        <!-- 結果揭曉 -->
-                        <div id="result-section" class="hidden animate-in fade-in duration-700">
-                            <div class="space-y-6">
-                                <section>
-                                    <div class="flex items-center justify-between mb-3">
-                                        <p class="text-xs font-black text-slate-400 uppercase tracking-widest">基因型機率</p>
-                                        <span id="ratio-gt" class="ratio-tag bg-slate-100 text-slate-600">比例: 1:2:1</span>
-                                    </div>
-                                    <div id="genotype-stats" class="space-y-2.5"></div>
-                                </section>
-                                <section class="pt-6 border-t-2 border-slate-100">
-                                    <div class="flex items-center justify-between mb-3">
-                                        <p class="text-xs font-black text-slate-400 uppercase tracking-widest">表現型機率</p>
-                                        <span id="ratio-ph" class="ratio-tag bg-pink-100 text-pink-700">比例: 3:1</span>
-                                    </div>
-                                    <div id="phenotype-stats" class="space-y-2.5"></div>
-                                </section>
-                                <button onclick="resetLab()" class="w-full mt-6 py-4 bg-slate-900 text-white rounded-2xl font-black text-xl">開始下一個配對</button>
+                            <span class="font-black text-slate-300 text-2xl">:</span>
+                            <div class="flex flex-col items-center">
+                                <span class="font-mono font-black text-xl mb-1">aa</span>
+                                <input type="number" id="input-aa" class="stat-input" placeholder="0">
                             </div>
+                        </div>
+                    </section>
+
+                    <section id="input-section-ph">
+                        <p class="text-xs font-black text-slate-400 uppercase tracking-widest mb-3">2. 填入表現型個數：</p>
+                        <div class="flex items-center justify-between bg-pink-50/30 p-4 rounded-2xl border-2 border-pink-100/40">
+                            <div class="flex flex-col items-center w-full">
+                                <span class="font-black text-sm mb-1 text-slate-600">顯性</span>
+                                <input type="number" id="input-dom" class="stat-input w-full" placeholder="0">
+                            </div>
+                            <span class="mx-3 font-black text-slate-300 text-2xl">:</span>
+                            <div class="flex flex-col items-center w-full">
+                                <span class="font-black text-sm mb-1 text-slate-600">隱性</span>
+                                <input type="number" id="input-rec" class="stat-input w-full" placeholder="0">
+                            </div>
+                        </div>
+                    </section>
+
+                    <button id="btn-check-stats" onclick="verifyInputs()" class="w-full py-4 bg-blue-600 text-white rounded-2xl font-black text-xl hover:bg-blue-700 transition shadow-lg">
+                        確認實驗數據
+                    </button>
+
+                    <!-- 結果揭曉 -->
+                    <div id="result-section" class="hidden animate-in fade-in duration-700">
+                        <div class="space-y-6">
+                            <section>
+                                <div class="flex items-center justify-between mb-3">
+                                    <p class="text-xs font-black text-slate-400 uppercase tracking-widest">基因型機率</p>
+                                    <span id="ratio-gt" class="ratio-tag bg-slate-100 text-slate-600">比例: 1:2:1</span>
+                                </div>
+                                <div id="genotype-stats" class="space-y-2.5"></div>
+                            </section>
+                            <section class="pt-6 border-t-2 border-slate-100">
+                                <div class="flex items-center justify-between mb-3">
+                                    <p class="text-xs font-black text-slate-400 uppercase tracking-widest">表現型機率</p>
+                                    <span id="ratio-ph" class="ratio-tag bg-pink-100 text-pink-700">比例: 3:1</span>
+                                </div>
+                                <div id="phenotype-stats" class="space-y-2.5"></div>
+                            </section>
+                            <button onclick="resetLab()" class="w-full mt-6 py-4 bg-slate-900 text-white rounded-2xl font-black text-xl">重新練習</button>
                         </div>
                     </div>
                 </div>
@@ -284,9 +284,9 @@
         const hintMessages = {
             step1: "將親代基因分配到棋盤邊緣格",
             step2: "配子已分離！將邊緣配子拉入子代格",
-            step3: "組合完成！點擊格子判斷表現型",
-            step4: "請在報表填入個數比例進行驗證",
-            done: "驗證成功！觀察遺傳規律統計"
+            step3: "組合完成！判斷表現型 (顯性/隱性)",
+            step4: "請在報表填入個數進行驗證",
+            done: "驗證成功！觀察遺傳機率統計"
         };
 
         window.onload = () => {
@@ -350,28 +350,18 @@
             document.addEventListener('pointerdown', e => {
                 const allele = e.target.closest('.allele');
                 if (!allele) return;
-                
                 activeEl = allele;
                 const rect = activeEl.getBoundingClientRect();
                 grabOffset.x = e.clientX - rect.left;
                 grabOffset.y = e.clientY - rect.top;
-
                 clone = activeEl.cloneNode(true);
                 clone.classList.add('dragging');
-                
-                // 使用 pageX/pageY 確保絕對座標正確
                 clone.style.left = (e.pageX - grabOffset.x) + 'px';
                 clone.style.top = (e.pageY - grabOffset.y) + 'px';
                 clone.style.width = rect.width + 'px';
                 clone.style.height = rect.height + 'px';
-                
                 document.body.appendChild(clone);
-
-                if (activeEl.dataset.location === 'pool') {
-                    activeEl.style.opacity = '0.3';
-                } else {
-                    activeEl.style.opacity = '1';
-                }
+                if (activeEl.dataset.location === 'pool') activeEl.style.opacity = '0.3';
             });
 
             document.addEventListener('pointermove', e => {
@@ -385,7 +375,6 @@
                 const dropSuccess = handleDrop(e.clientX, e.clientY, activeEl);
                 if (!dropSuccess) activeEl.style.opacity = '1';
                 else if (activeEl.dataset.location === 'pool') activeEl.style.visibility = 'hidden';
-
                 document.body.removeChild(clone);
                 clone = null; activeEl = null;
             });
@@ -435,18 +424,34 @@
         function updateCellUI(cell, r, c) {
             const data = state.cells[r][c];
             cell.innerHTML = '';
+            
+            // 基因型圓圈容器
             const container = document.createElement('div');
             container.className = 'cell-gamete-container';
             if (data.father) container.appendChild(createStaticAllele(data.father, 'father'));
             if (data.mother) container.appendChild(createStaticAllele(data.mother, 'mother'));
             cell.appendChild(container);
+
+            // 當兩個配子收齊且尚未決定表現型時，直接顯現選項
             if (data.father && data.mother && !data.pheno) {
-                const btn = document.createElement('button');
-                btn.className = 'pheno-btn mt-2';
-                btn.innerText = '判斷表現型';
-                btn.onclick = () => showPhenoChoice(cell, r, c);
-                cell.appendChild(btn);
+                const choiceGroup = document.createElement('div');
+                choiceGroup.className = 'flex gap-2 mt-auto mb-2';
+                
+                const domBtn = document.createElement('button');
+                domBtn.className = 'option-btn btn-dom';
+                domBtn.innerText = '顯性';
+                domBtn.onclick = () => checkPheno(r, c, '顯性');
+                
+                const recBtn = document.createElement('button');
+                recBtn.className = 'option-btn btn-rec';
+                recBtn.innerText = '隱性';
+                recBtn.onclick = () => checkPheno(r, c, '隱性');
+                
+                choiceGroup.appendChild(domBtn);
+                choiceGroup.appendChild(recBtn);
+                cell.appendChild(choiceGroup);
             } else if (data.pheno) {
+                // 已選擇正確表現型，顯示最終標籤
                 renderPhenoLabel(cell, data.pheno);
             }
         }
@@ -456,26 +461,17 @@
             a.style.position = 'static'; return a;
         }
 
-        function showPhenoChoice(cell, r, c) {
-            cell.innerHTML = `
-                <div class="flex flex-col gap-2">
-                    <button onclick="checkPheno(${r},${c},'顯性')" class="px-5 py-2 bg-slate-900 text-white text-sm font-black rounded-xl">顯性</button>
-                    <button onclick="checkPheno(${r},${c},'隱性')" class="px-5 py-2 bg-slate-200 text-slate-800 text-sm font-black rounded-xl">隱性</button>
-                </div>
-            `;
-        }
-
         function checkPheno(r, c, choice) {
             const data = state.cells[r][c];
             const correct = (data.father === 'A' || data.mother === 'A') ? '顯性' : '隱性';
+            const cell = document.getElementById(`cell-${r}-${c}`);
+            
             if (choice === correct) {
                 state.cells[r][c].pheno = choice;
-                const cell = document.getElementById(`cell-${r}-${c}`);
                 cell.classList.add('border-green-500', 'bg-green-50');
                 updateCellUI(cell, r, c);
                 checkAllDone();
             } else {
-                const cell = document.getElementById(`cell-${r}-${c}`);
                 cell.classList.add('feedback-shake');
                 setTimeout(() => cell.classList.remove('feedback-shake'), 400);
             }
@@ -483,8 +479,9 @@
 
         function renderPhenoLabel(cell, type) {
             const label = document.createElement('div');
-            label.className = `mt-2 text-xs font-black px-3 py-1 rounded-full ${type === '顯性' ? 'bg-slate-800 text-white' : 'bg-slate-300 text-slate-700'}`;
-            label.innerText = type; cell.appendChild(label);
+            label.className = `mt-auto mb-3 text-xs font-black px-4 py-1.5 rounded-full ${type === '顯性' ? 'bg-slate-800 text-white' : 'bg-slate-300 text-slate-700'}`;
+            label.innerText = type;
+            cell.appendChild(label);
         }
 
         function checkAllDone() {
